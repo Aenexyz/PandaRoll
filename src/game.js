@@ -261,7 +261,7 @@ function resume(){if($('menu').hidden||!P_||P_.dead)return;$('menu').hidden=true
 $('pz').onclick=pause;
 function over(){if(G_.boss)L_.boss.lost=(L_.boss.lost||0)+1;menu('Knocked out','You keep your skills. Back to your last flag.',[['Try again',()=>{show('');G_.paused=false;revive();last=0}],['Map',toMap]])}
 let sel='panda';
-function face(){const f=$('face').getContext('2d'),im=sheet(run.char).a.idle[0]();f.clearRect(0,0,116,116);const z=3.5;f.drawImage(im,54-im.ax*z,58+30*z-im.ay*z,im.width/im.res*z,im.height/im.res*z)}
+function face(){const f=$('face').getContext('2d'),im=sheet(run.char).a.idle[0]();f.clearRect(0,0,116,116);const z=3.5;f.drawImage(im,52-im.ax*z,58+37*z-im.ay*z,im.width/im.res*z,im.height/im.res*z)}
 function off(){G_.on=false;G_.paused=true;G_.boss=null;$('hud').hidden=$('deck').hidden=true}
 function toTitle(){off();show('title');cam=0;layout()}
 const NC=['#7d9c3c','#a8684c','#3f8a8c'];
