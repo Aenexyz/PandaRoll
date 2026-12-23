@@ -156,7 +156,7 @@ function hud(){const b=G_.boss,k=[run.lvl,run.coins,stars].join();$('xp').firstC
  for(const k in cdEls){const c=P_.cd[k]||0,e=cdEls[k];e[0].style.height=c>0?cl(c/cdOf(k),0,1)*100+'%':'0';e[1].classList.toggle('rd',c<=0)}}
 /* ===== layout and loop: always landscape; an upright phone gets the game turned on its side ===== */
 let qual=4.6,slow=0;
-function layout(){const iw=innerWidth,ih=innerHeight,up=ih>iw,touch=matchMedia('(pointer:coarse)').matches,rt=$('root').style;turned=up&&touch;let w=iw,h=ih;
+function layout(){const iw=innerWidth,ih=innerHeight,up=ih>iw,touch=matchMedia('(pointer:coarse)').matches,rt=$('root').style;turned=up&&touch;$('root').classList.toggle('turned',turned);let w=iw,h=ih;
  if(turned){w=ih;h=iw;rt.transform=`translateX(${iw}px) rotate(90deg)`}else if(up){h=Math.min(ih,Math.max(300,Math.round(iw*.58)));rt.transform=`translateY(${(ih-h)/2|0}px)`}else rt.transform='none';rt.width=w+'px';rt.height=h+'px';
  VH=Math.max(204,Math.min(250,w<h*1.5?250:h>600?224:204));let z=h/VH*Math.min(2.5,window.devicePixelRatio||1);z=Math.min(z,qual);const kk=cl(h/400,.84,1.65);$('root').style.setProperty('--k',kk);Z=z;VW=w/h*VH;RES=Math.min(4.2,Math.max(2,Z));cv.width=Math.round(VW*Z);cv.height=Math.round(VH*Z);cv.style.width=w+'px';cv.style.height=h+'px';drawBG(G_.on?L_.w:0);if(L_){L_.ch={};L_.walls.forEach(q=>q.im=null)}if(P_&&G_.on)render()}
 addEventListener('resize',layout);

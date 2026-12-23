@@ -3,20 +3,32 @@
 <title>Bao: Beast Brawl</title>
 <meta name="claude:search" content="A cartoon platform brawler played sideways (landscape) in the browser. Play as Bao the panda, run and double jump through six levels, collect coins and three stars, smash jars and crate walls, fight monkeys, rhinos, crocs, toads and bats, and beat three giant bosses. Level up and pick one of three illustrated skill cards. Touch and keyboard controls.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<meta name="theme-color" content="#241b2e">
+<meta name="description" content="A cartoon platform brawler. Play as Bao the panda.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Beast Brawl">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
+@font-face{font-family:'Baloo 2';font-weight:600;font-display:swap;src:url(fonts/baloo-2-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Baloo 2';font-weight:800;font-display:swap;src:url(fonts/baloo-2-latin-800-normal.woff2) format('woff2')}
 :root{color-scheme:light;--ink:#241b2e;--sky:#dfe9dc;--sun:#f5b92e;--leaf:#6fa52c;--milk:#f8f0da;--pink:#d8403a;--grape:#4f63ad;--f:'Baloo 2','Trebuchet MS',sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--ink);color:var(--ink);font:600 17px/1.25 var(--f);overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:4px solid #fff;outline-offset:2px}canvas{display:block}[hidden]{display:none!important}
+/* notch and rounded-corner space; when an upright phone turns the game, top and bottom become left and right */
+#root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}#root.turned{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)}
 #root{position:fixed;left:0;top:0;transform-origin:0 0;container-type:size;overflow:hidden;background:var(--sky)}
 .out{color:#fff;font-weight:800;text-shadow:0 2px 0 var(--ink),1.5px 0 0 var(--ink),-1.5px 0 0 var(--ink),0 -1.5px 0 var(--ink),1.5px 1.5px 0 var(--ink),-1.5px 1.5px 0 var(--ink)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><div id="root">
 <style>
 #view,#cv{position:absolute;inset:0;overflow:hidden}
-#hud{position:absolute;inset:0;pointer-events:none;padding:10px 14px}
+#hud{position:absolute;inset:0;pointer-events:none;padding:10px calc(14px + var(--sr)) 10px calc(14px + var(--sl))}
 #hud .row{display:flex;gap:8px;align-items:center}
 #stars{display:grid;gap:1px}#stars canvas,.st canvas{width:19px;height:19px;filter:grayscale(1) brightness(.45);opacity:.65}#stars canvas.on,.st canvas.on{filter:none;opacity:1}
 #who{position:relative;width:58px;height:58px;flex:none}#face{width:58px;height:58px;border-radius:50%;background:#fff3d0;border:3px solid var(--ink);box-shadow:inset 0 0 0 3px var(--sun)}
@@ -30,10 +42,10 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}canvas{display:bl
 .b,#pad span{border-radius:50%;background:#6a6a7038;border:2px solid #ffffffd8}
 .b{position:absolute;touch-action:none;display:grid;place-items:center;transform:translate(-50%,-50%)}
 .b.dn,#pad span.dn{background:#ffffff96}.b canvas{width:66%;height:66%;object-fit:contain;pointer-events:none}
-#pad{position:absolute;left:22px;bottom:16px;width:196px;height:104px;touch-action:none;display:flex;justify-content:space-between;align-items:center}
+#pad{position:absolute;left:calc(22px + var(--sl));bottom:16px;width:196px;height:104px;touch-action:none;display:flex;justify-content:space-between;align-items:center}
 #pad span,.ar{display:grid;place-items:center}#pad span{width:86px;height:86px}
 #pad svg,.ar svg{width:54%;fill:#f3e9e6e8;pointer-events:none}#pad span:first-child svg{transform:rotate(-90deg)}#pad span+span svg{transform:rotate(90deg)}
-#ring{position:absolute;right:0;bottom:0;width:0;height:0}
+#ring{position:absolute;right:var(--sr);bottom:0;width:0;height:0}
 #atk{width:84px;height:84px}#jmp{width:94px;height:94px}
 #atk canvas{filter:grayscale(1) brightness(1.35);opacity:.8}.sk{width:60px;height:60px;background:radial-gradient(circle,#5c2a1c 30%,#2a1216 72%);border:2px solid #f3e4d0;box-shadow:0 0 0 2px var(--ink);overflow:hidden}.sk canvas{width:74%;height:74%}.sk s{position:absolute;left:0;right:0;bottom:0;background:#241b2eb8;height:0}
 .sk.rd{box-shadow:0 0 0 2px var(--ink),0 0 10px 3px #f08a2e90}.sk.new{animation:pop .5s ease-out}@keyframes pop{0%{scale:0}60%{scale:1.4}}
@@ -61,11 +73,13 @@ h1,h2{margin:0;line-height:.8;font-weight:800}h1{font-size:clamp(50px,24cqh,124p
 #nodes{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;width:min(780px,calc(100cqw/var(--k,1) - 36px))}
 .nd{background:var(--milk);border:4px solid var(--ink);border-radius:22px;padding:6px 4px 9px;color:var(--ink);box-shadow:inset 0 -7px 0 #d9c79c}.nd b{display:grid;place-items:center;height:clamp(54px,20cqh,84px);border-radius:15px;margin:0 2px 5px;font-size:44px;line-height:1;font-weight:800;color:#fff;text-shadow:0 3px 0 #241b2e80}.nd span{display:block;font-size:14px;line-height:1.05;min-height:2.1em}.nd .st,.big.st{display:flex;justify-content:center;gap:2px}.nd:disabled{filter:grayscale(.9);opacity:.6}.nd.nx{box-shadow:inset 0 -7px 0 #d9c79c,0 0 0 5px var(--sun)}
 .big.st{gap:14px}.big.st canvas{width:72px;height:72px}
+#steps{margin:0;padding:14px 22px 14px 42px;background:var(--milk);color:var(--ink);border:4px solid var(--ink);border-radius:14px;text-align:left;font-size:20px;line-height:1.5}
 #hero{height:min(88cqh,560px);width:auto}
 .card canvas,.sk canvas,#bag canvas{width:100%!important;height:100%!important;object-fit:cover}.card .ic{overflow:hidden;width:min(34cqh,128px);border:3px solid #c9873a;box-shadow:none!important}.card.pas .ic{border-color:#9cc83c}#bag i{overflow:hidden}#bag i.f{padding:2px}
 </style>
-<div class="ov" id="title"><div class="side"><h1>Beast<br>Brawl</h1><button class="go" id="start">Play</button></div>
+<div class="ov" id="title"><div class="side"><h1>Beast<br>Brawl</h1><div class="btns" style="flex-direction:column;align-items:center"><button class="go" id="start">Play</button><button class="go alt" id="inst" hidden>Install</button></div></div>
 <canvas id="hero" width="620" height="620" role="img" aria-label="Bao the panda"></canvas></div>
+<div class="ov" id="how" hidden><h2 class="out">Install the game</h2><ol id="steps"></ol><button class="go" id="howok">OK</button></div>
 <div class="ov" id="map" hidden><h2 class="out">Where to?</h2><div id="nodes"></div><div class="btns"><button class="go alt" id="mback">Home</button><button class="go alt" id="mreset">Start over</button></div></div>
 <div class="ov" id="lvl" hidden><h2 class="out" id="lt"></h2><div id="cards"></div><button class="go alt" id="shuf"></button></div>
 <div class="ov" id="menu" hidden><h2 class="out" id="mt"></h2><div class="big st" id="mst"></div><p id="ms"></p><div class="btns" id="mb"></div></div>
@@ -828,7 +842,7 @@ function hud(){const b=G_.boss,k=[run.lvl,run.coins,stars].join();$('xp').firstC
  for(const k in cdEls){const c=P_.cd[k]||0,e=cdEls[k];e[0].style.height=c>0?cl(c/cdOf(k),0,1)*100+'%':'0';e[1].classList.toggle('rd',c<=0)}}
 /* ===== layout and loop: always landscape; an upright phone gets the game turned on its side ===== */
 let qual=4.6,slow=0;
-function layout(){const iw=innerWidth,ih=innerHeight,up=ih>iw,touch=matchMedia('(pointer:coarse)').matches,rt=$('root').style;turned=up&&touch;let w=iw,h=ih;
+function layout(){const iw=innerWidth,ih=innerHeight,up=ih>iw,touch=matchMedia('(pointer:coarse)').matches,rt=$('root').style;turned=up&&touch;$('root').classList.toggle('turned',turned);let w=iw,h=ih;
  if(turned){w=ih;h=iw;rt.transform=`translateX(${iw}px) rotate(90deg)`}else if(up){h=Math.min(ih,Math.max(300,Math.round(iw*.58)));rt.transform=`translateY(${(ih-h)/2|0}px)`}else rt.transform='none';rt.width=w+'px';rt.height=h+'px';
  VH=Math.max(204,Math.min(250,w<h*1.5?250:h>600?224:204));let z=h/VH*Math.min(2.5,window.devicePixelRatio||1);z=Math.min(z,qual);const kk=cl(h/400,.84,1.65);$('root').style.setProperty('--k',kk);Z=z;VW=w/h*VH;RES=Math.min(4.2,Math.max(2,Z));cv.width=Math.round(VW*Z);cv.height=Math.round(VH*Z);cv.style.width=w+'px';cv.style.height=h+'px';drawBG(G_.on?L_.w:0);if(L_){L_.ch={};L_.walls.forEach(q=>q.im=null)}if(P_&&G_.on)render()}
 addEventListener('resize',layout);
@@ -843,5 +857,19 @@ function boot(d){run=store.get('save');if(!run||!run.st||!run.order){const o=sto
  run.char='panda';$('stars').append(...[0,1,2].map(()=>clone_(G.star)));$('coins').prepend(clone_(G.coin));toTitle();if(d&&d.at!==undefined&&run.order.length){play(d.at);pause()}requestAnimationFrame(frame)}
 try{window.claude?.hot?.snapshot?.(()=>G_.on&&run?{at:run.at}:{})}catch(e){}
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data);
+/* ===== install as an app: full screen, own icon, works offline (only when opened on its own web address) ===== */
+{
+  const alone=matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const web=self===top&&location.protocol==='https:'||location.hostname==='localhost';
+  if(alone){/* draw under the notch; buttons keep clear of it */document.querySelector('meta[name=viewport]').content+=',viewport-fit=cover';setTimeout(layout,300);screen.orientation?.lock?.('landscape').catch(()=>{})}
+  if(web&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  let ask=null;const b=$('inst'),apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(!alone)b.hidden=false});
+  addEventListener('appinstalled',()=>{b.hidden=true});
+  if(web&&!alone&&(apple||matchMedia('(pointer:coarse)').matches))b.hidden=false;
+  b.onclick=async()=>{if(ask){const e=ask;ask=null;e.prompt();const r=await e.userChoice.catch(()=>({}));if(r.outcome==='accepted')b.hidden=true;return}
+    $('steps').innerHTML=(apple?['Tap the <b>Share</b> button in the browser','Tap <b>Add to Home Screen</b>','Tap <b>Add</b>, then open Beast Brawl from its icon']:['Open the browser menu','Tap <b>Install app</b> or <b>Add to Home screen</b>','Open Beast Brawl from its icon']).map(s=>`<li>${s}</li>`).join('');$('how').hidden=false};
+  $('howok').onclick=()=>{$('how').hidden=true};
+}
 </script>
 </body></html>
