@@ -1,5 +1,5 @@
 /* Keeps a copy of the game on the device. Online, the newest page is always fetched first. */
-const CACHE='beast-brawl-3154617044';
+const CACHE='beast-brawl-1029874254';
 const FILES=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png','fonts/baloo-2-latin-600-normal.woff2','fonts/baloo-2-latin-800-normal.woff2'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('beast-brawl-')&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));

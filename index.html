@@ -512,9 +512,23 @@ const radius=(x,y,r,m,o,set)=>hitBox(x-r,y-r,x+r,y+r*.6,m,o,set);
 function hurt(d,from,o={}){const a=P_.act;if(P_.dead||P_.inv>0||(a&&(a.n==='roll'||a.n==='dash'||a.n==='upper'&&a.t<.4||a.n==='stomp')))return false;
  d=Math.max(1,Math.round(d*(1-.07*(run.sk.fur||0))));P_.hp-=d;P_.inv=1.1;P_.fl=.12;puff(P_.x,P_.y-26,8,['#ffe05c','#ffffff'],80);sfx.hurt();quake(5);stop=.05;if(!a||a.atk){P_.act=null;P_.ht=.22;P_.vx=(P_.x<from?-1:1)*110;P_.vy=-90}
  if(P_.hp<=0){P_.hp=0;P_.dead=.001;P_.vy=-170;P_.act=null;stop=.3;sfx.roar()}return true}
+/* ===== boss grab: too many head stomps in a row and the boss snatches Bao and hurls him ===== */
+const GRAB_AT=5,GRAB_GAP=1.8,GRAB={reach:.25,hold:.95,end:1.35}; // stomps needed, longest pause between them in seconds, and the timing of the move
+function stompBoss(e){e.hop=T_-(e.hopT??-9)<GRAB_GAP?e.hop+1:1;e.hopT=T_;if(e.hop<GRAB_AT){if(e.hop>1)num(P_.x,P_.y-58,'x'+e.hop,'#ffe14a',1);if(e.hop===GRAB_AT-1)sfx.warn();return}
+ e.hop=0;e.hopT=-9;e.st='grab';e.t=0;e.vx=0;e.stun=e.ht=0;const lo=arena?arena[0]:e.x-150,hi=arena?arena[1]:e.x+150;e.dir=e.x-lo>hi-e.x?-1:1;
+ P_.grab={e,x:P_.x,y:P_.y};P_.vx=P_.vy=0;P_.act=null;P_.gr=0;P_.inv=9;sfx.roar();quake(4)}
+const angry=e=>e.hop===GRAB_AT-1&&T_-e.hopT<GRAB_GAP;
+function grabbed(p,dt){const g=p.grab,e=g.e,k=cl(e.t/GRAB.reach,0,1);inp.jb=inp.ab=0;
+ if(e.dead||e.st!=='grab'||!foes.includes(e)){p.grab=null;p.inv=.6;p.vy=-160;return}
+ const sh=e.t>GRAB.reach?Math.sin(e.t*34)*2.4:0;p.x=g.x+(e.x+sh-g.x)*k;p.y=g.y+(e.y-e.h-2-g.y)*k;p.spin=k*1.57*e.dir;
+ if(e.t>=GRAB.hold){p.grab=null;p.thrown={t:0,d:e.dmg,from:e.x,dir:e.dir};p.vx=e.dir*340;p.vy=-230;p.dir=-e.dir;sfx.swing();puff(p.x,p.y-10,10,['#fff','#ffe05c'],110)}}
+function flying(p,dt){const f=p.thrown;f.t+=dt;inp.jb=inp.ab=0;p.spin+=f.dir*13*dt;p.vy+=900*dt;move(p,dt,8,30);if(Math.random()<.7)puff(p.x,p.y-20,1,DUST,25,0,.4,3);
+ let w=p.wall;if(arena){const x=p.x;p.x=cl(p.x,arena[0]+10,arena[1]-10);if(p.x!==x)w=1}
+ if(w&&!f.hit){f.hit=1;p.vx*=-.3;sfx.hit();quake(6);puff(p.x,p.y-20,12,DUST,120)}else if(w)p.vx=0;
+ if(p.gr||p.y>14||f.t>3){p.thrown=null;p.spin=0;p.vy=0;p.inv=0;quake(8);sfx.big();ring(p.x,p.y,46,'#ffe14a',1);puff(p.x,p.y-2,18,DUST,140);hurt(f.d,p.x-p.vx);if(!p.dead)p.ht=.45}}
 /* ===== player ===== */
 const ATK=[{an:'p1',m:.9,r:44,d:.24,kx:40},{an:'p2',m:1,r:46,d:.26,kx:50},{an:'p3',m:1.7,r:50,d:.34,kx:190,ky:120,big:1,heavy:1}];
-function useSkill(k){if(!G_.on||G_.paused||!run.sk[k]||P_.cd[k]>0||P_.dead||P_.ht>0||(P_.act&&!P_.act.atk))return;const L=run.sk[k],m=1+.3*(L-1),d=P_.dir,a={n:k,t:0,L,m,hit:new Set,k:0};P_.cd[k]=cdOf(k);if(inp.l^inp.r)P_.dir=inp.l?-1:1;
+function useSkill(k){if(P_.grab||P_.thrown||!G_.on||G_.paused||!run.sk[k]||P_.cd[k]>0||P_.dead||P_.ht>0||(P_.act&&!P_.act.atk))return;const L=run.sk[k],m=1+.3*(L-1),d=P_.dir,a={n:k,t:0,L,m,hit:new Set,k:0};P_.cd[k]=cdOf(k);if(inp.l^inp.r)P_.dir=inp.l?-1:1;
  P_.act=a;
  if(k==='roll'){a.d=3;sfx.swing()}
  if(k==='slash'){a.d=.42;sfx.swing()}
@@ -539,6 +553,7 @@ const fx={ // things that happen once, partway through a skill
 function player(dt){const p=P_,mv=(inp.r?1:0)-(inp.l?1:0),sw=run.sk.swift||0,sp=114*(1+.07*sw);
  p.inv-=dt;p.fl-=dt;p.buff-=dt;p.ht=(p.ht||0)-dt;p.ct-=dt;for(const k in p.cd)p.cd[k]-=dt;inp.jb-=dt;inp.ab-=dt;p.at+=dt;
  if(p.dead){p.dead+=dt;p.vx*=.95;p.vy+=900*dt;move(p,dt,8,30);if(p.dead>1.5&&!G_.paused)over();return}
+ if(p.grab){grabbed(p,dt);return}if(p.thrown){flying(p,dt);return}
  if(p.hp<maxHP())p.hp=Math.min(maxHP(),p.hp+1*dt);
  const a=p.act;let ctl=1,grav=900;
  if(a){a.t+=dt;
@@ -564,7 +579,7 @@ function player(dt){const p=P_,mv=(inp.r?1:0)-(inp.l?1:0),sw=run.sk.swift||0,sp=
  if(arena){const o=p.x;p.x=cl(p.x,arena[0]+10,arena[1]-10);if(p.x!==o)p.wall=p.dir}
  if(p.act&&p.act.n==='roll'&&p.wall){p.dir=-p.wall;p.act.hit.clear();quake(2)}
  /* bounce on heads */
- if(p.vy>60&&!p.act)for(const e of foes)if(!e.dead&&!(e.bn>T_)&&Math.abs(e.x-p.x)<e.w/2+8&&p.y>e.y-e.h-4&&p.y<e.y-e.h*.45){e.bn=T_+.3;dmgFoe(e,1.3,{big:1,kx:20});p.vy=-290;p.jumps=1+(run.sk.cloud||0);p.inv=Math.max(p.inv,.35);break}
+ if(p.vy>60&&!p.act)for(const e of foes)if(!e.dead&&!(e.bn>T_)&&Math.abs(e.x-p.x)<e.w/2+8&&p.y>e.y-e.h-4&&p.y<e.y-e.h*.45){e.bn=T_+.3;dmgFoe(e,1.3,{big:1,kx:20});p.vy=-290;p.jumps=1+(run.sk.cloud||0);p.inv=Math.max(p.inv,.35);if(e.d.boss&&!e.dead&&!(e.frz>0))stompBoss(e);break}
  if(p.y>14){sfx.splash();for(let i=0;i<16;i++)bits.push({g:'splash',x:p.x+R(-10,10),y:-8,vx:R(-90,90),vy:R(-240,-90),t:0,r:0});if(p.act&&p.act.n==='roll'&&p.act.t<2.9){p.y=0;p.vy=-330;return}p.x=p.safe.x;p.y=p.safe.y;p.vx=p.vy=0;p.act=null;p.inv=2;p.hold=.5;p.gr=1;ring(p.x,p.y-22,34,'#fff');p.hp=Math.max(1,p.hp-maxHP()*.1)}
  for(const q of props)if(!q.got&&q.t>.25&&Math.abs(q.x-p.x)<18&&Math.abs(q.y-p.y)<44){q.got=1;const h=Math.round(maxHP()*.25);p.hp=Math.min(maxHP(),p.hp+h);num(p.x,p.y-60,'+'+h,'#a8f08c',1);sfx.heal()}
  for(const c of L_.coins)if(!c.got&&Math.abs(c.x-p.x)<17&&Math.abs(c.y-p.y+20)<30&&!hidden_(c)){c.got=1;coin(c.x,c.y)}
@@ -574,7 +589,7 @@ function player(dt){const p=P_,mv=(inp.r?1:0)-(inp.l?1:0),sw=run.sk.swift||0,sp=
 const hidden_=c=>false;
 function coin(x,y){got++;run.coins++;sfx.coin();puff(x,y,4,['#fff6c8','#ffd84a'],40,0,.3);run.xp+=.05}
 function cur(p){const s=sheet(run.char).a,a=p.act,g=(n,i)=>s[n][Math.min(s[n].length-1,i)];
- if(p.dead)return p.dead<.3?s.hurt[0]:s.ko[0];if(p.ht>0)return s.hurt[0];
+ if(p.dead)return p.dead<.3?s.hurt[0]:s.ko[0];if(p.ht>0||p.grab||p.thrown)return s.hurt[0];
  if(a){const f=a.t/a.d;if(a.atk){const n=ATK[a.i].an;return g(n,f*4.4|0)}
   switch(a.n){case'roll':return s.roll[(a.t*30|0)%16];case'slash':return g('slash',a.t/.42*5|0);case'stomp':return a.land?s.land[0]:a.dn?s.slam[0]:s.tuck[0];case'upper':return g('upper',a.t<.07?0:a.t<.4?1:2);case'whirl':return s.spin[(a.t*22|0)%2];case'dash':return s.p1[1];case'spear':return g('throw',f*3|0);case'roar':return g('roar',f<.25?0:1+(a.t*14|0)%2);case'ice':return g('cast',f<.15?0:1+(a.t*14|0)%2);default:return g('cast',f*3|0)}}
  if(!p.gr&&p.co<=0)return p.vy<0?s.jump[0]:s.fall[0];if(Math.abs(p.vx)>22&&(inp.l||inp.r))return s.run[(p.at*20|0)%12];return s.idle[(p.at*13|0)%12]}
@@ -599,6 +614,7 @@ function slamAt(e){quake(9);sfx.big();ring(e.x,e.y,90,'#ffb52e',1);puff(e.x,e.y-
 function lob(e,g,sp,r){const dx=P_.x-e.x,t=cl(Math.abs(dx)/sp,.45,1);shots.push({foe:1,g,x:e.x+e.dir*10,y:e.y-e.h*.8,vx:dx/t,vy:(P_.y-20-(e.y-e.h*.8))/t-.5*420*t,gr:420,l:3,r,d:e.dmg*(g==='rock'?1.1:.9),spin:g!=='acid',goo:g==='acid'})}
 function foe(e,dt){const d=e.d,p=P_;e.an+=dt;e.fl-=dt;e.tuf=(e.tuf||0)-dt;e.pt=(e.pt||0)-dt;if(e.pt<=0)e.po=0;e.ht-=dt;
  if(e.dead){e.dead+=dt;e.vy+=560*dt;e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.dead>.8&&!e.pp){e.pp=1;puff(e.x,e.y-e.h/2,16,['#ffffff','#d8d4e0','#b0acbc'],80,-20,.6,4)}return}
+ if(e.st==='grab'){e.t+=dt;e.vx=0;e.vy+=700*dt;move(e,dt,e.w/2-2,e.h*.8);if(e.t>=GRAB.end){e.st='move';e.t=0;e.cool=1.2}return}
  if(e.burn>0){e.burn-=dt;e.bt=(e.bt||0)-dt;if(Math.random()<.3)puff(e.x,e.y-e.h*.6,1,FIRE,20,-80,.5);if(e.bt<=0){e.bt=.5;dmgFoe(e,.25,{quiet:1,kx:0,dir:e.dir});if(e.dead)return}}
  const slow=pools.some(q=>Math.abs(q.x-e.x)<44&&Math.abs(q.y-e.y)<30)?.45:1;
  if(e.frz>0){e.frz-=dt;e.vx=0;if(!d.fly){e.vy+=700*dt;move(e,dt,e.w/2-2,e.h*.8)}if(e.frz<=0){puff(e.x,e.y-e.h/2,12,ICE,100);sfx.ice()}return}
@@ -617,7 +633,7 @@ function foe(e,dt){const d=e.d,p=P_;e.an+=dt;e.fl-=dt;e.tuf=(e.tuf||0)-dt;e.pt=(
  if(e.st==='move')for(const f of foes)if(f!==e&&!f.dead&&Math.abs(f.x-e.x)<15&&Math.abs(f.y-e.y)<20)e.x+=(e.x<f.x?-1:1)*26*dt}
 function bounds(e){if(arena&&e.d.boss)e.x=cl(e.x,arena[0]+24,arena[1]-24)}
 function curF(e){const s=sheet(e.k).a,c=n=>s[n]||s.idle||s.fly;if(e.dead)return s.hurt[0];
- if(e.frz>0)return s.hurt[0];if(e.stun>0||e.ht>0)return s.hurt[0];if(e.d.fly)return s.fly[(e.an*(e.st==='atk'?26:18)|0)%10];
+ if(e.st==='grab')return e.t<GRAB.reach?s.throw[0]:e.t<GRAB.hold?s.slam[0]:s.throw[e.t<GRAB.hold+.2?1:2];if(e.frz>0)return s.hurt[0];if(e.stun>0||e.ht>0)return s.hurt[0];if(e.d.fly)return s.fly[(e.an*(e.st==='atk'?26:18)|0)%10];
  if(e.st==='wind'){const f=c(ANW[e.at]||'wind');return ANW[e.at]?f[0]:f[(e.t*10|0)%f.length]}
  if(e.st==='atk'){if(e.at==='charge')return s.charge[(e.t*20|0)%8];if(e.at==='leap')return e.gr?s.land[0]:s.jump[0];if(e.at==='slam')return s.land[0];if(e.at==='spit'||e.at==='volley')return s.roar[1+(e.t*12|0)%2];if(ANW[e.at])return s.throw[Math.min(2,1+(e.t*8|0))];const f=s[e.at];return f[Math.min(f.length-1,e.t*8|0)]}
  if(!e.gr)return s.jump[0];if(Math.abs(e.vx)>8)return s.walk[(e.an*(e.d.sp/4.6)|0)%12];return s.idle[(e.an*12|0)%12]}
@@ -819,10 +835,10 @@ function render(){cx.setTransform(Z,0,0,Z,0,0);cx.globalAlpha=1;if(!BG.s)return;
  for(const q of props)at(G.bun,q.x,q.y-6);
  foes.forEach(e=>!e.dead&&vis(e.x)&&shadow(e.x,e.y,e.w*.62));shadow(P_.x,P_.y,12);if(twin)shadow(twin.x,twin.y,12);
  for(const e of [...foes].sort((a,b)=>(b.d.boss||0)-(a.d.boss||0))){if(e.pp||!vis(e.x,60))continue;const im=curF(e)(),w=e.st==='wind'&&Math.sin(T_*26)>0,jx=e.st==='wind'?Math.sin(T_*50)*.9:0;at(im,e.x+jx,e.y+1-(e.dead?e.h*.4:0),{d:e.dir,...(e.dead?{r:-e.dir*Math.min(1.5,e.dead*4),a:cl((.95-e.dead)*4,0,1)}:{}),...(e.fl>0?{t:'#fff',ta:.8}:e.frz>0?{t:'#8fdcff',ta:.6}:w?{t:'#ffb02e',ta:.35}:{})});
-  if(!e.dead){if(e.st==='wind')txt('!',e.x,e.y-e.h-13,19,'#ffe14a');if(e.stun>0)for(let i=0;i<3;i++){const a=T_*6+i*2.1;PG(cx,starPts(e.x+Math.cos(a)*12,e.y-e.h-7+Math.sin(a)*3,3.6),'#ffd84a')}if(!e.d.boss&&e.hp<e.max)pill(e.x,e.y-e.h-13,26,4,e.hp/e.max,'#d8403a')}}
+  if(!e.dead){if(e.st!=='wind'&&angry(e))txt('!!',e.x,e.y-e.h-13,19,'#ff5a3c');if(e.st==='wind')txt('!',e.x,e.y-e.h-13,19,'#ffe14a');if(e.stun>0)for(let i=0;i<3;i++){const a=T_*6+i*2.1;PG(cx,starPts(e.x+Math.cos(a)*12,e.y-e.h-7+Math.sin(a)*3,3.6),'#ffd84a')}if(!e.d.boss&&e.hp<e.max)pill(e.x,e.y-e.h-13,26,4,e.hp/e.max,'#d8403a')}}
  const S=sheet(run.char).a;for(const q of ghosts)if(q.img)at(tint(q.img(),q.c),q.x,q.y+1,{d:q.d,a:.5*(1-q.t/.2)});
  if(twin){const w=twin,f=w.at>.1?S[ATK[w.k%3].an][w.at>.26?1:2]:w.mv?S.run[(w.t*20|0)%12]:S.idle[(w.t*13|0)%12];at(f(),w.x,w.y+1,{d:w.dir,a:.85,t:'#8d6fd8',ta:.5})}
- const p=P_,blink=p.inv>0&&!p.dead&&!p.act&&Math.sin(T_*34)>.2;{let d=p.dir;if(p.act&&p.act.n==='whirl'&&(p.act.t*11|0)%2)d=-d;const im=cur(p)(),st=!p.gr&&!p.act?cl(Math.abs(p.vy)/2600,0,.12):0,o={d,sx:1+p.sq-st,sy:1-p.sq+st};if(p.buff>0)at(tint(im,'#ffb52e'),p.x,p.y+2,{...o,sx:o.sx*1.1,sy:o.sy*1.07,a:.7});at(im,p.x,p.y+1,{...o,a:blink?.45:1,...(p.fl>0?{t:'#fff',ta:.8}:{})})}
+ const p=P_,blink=p.inv>0&&!p.dead&&!p.act&&Math.sin(T_*34)>.2;{let d=p.dir;if(p.act&&p.act.n==='whirl'&&(p.act.t*11|0)%2)d=-d;const im=cur(p)(),st=!p.gr&&!p.act?cl(Math.abs(p.vy)/2600,0,.12):0,o={d,sx:1+p.sq-st,sy:1-p.sq+st};if(p.buff>0)at(tint(im,'#ffb52e'),p.x,p.y+2,{...o,sx:o.sx*1.1,sy:o.sy*1.07,a:.7});const q=p.grab||p.thrown?p.spin||0:0;at(im,p.x-Math.sin(q)*22,p.y-21+Math.cos(q)*22,{...o,r:q,a:blink?.45:1,...(p.fl>0?{t:'#fff',ta:.8}:{})})}
  if(p.act&&p.act.n==='roll'){cx.strokeStyle='#ffffffb0';cx.lineWidth=2;for(let i=0;i<3;i++){cx.beginPath();cx.arc(p.x-p.dir*3,p.y-13,17+i*2.5,T_*16+i*2,T_*16+i*2+1);cx.stroke()}}
  if(p.act&&p.act.n==='whirl')for(let i=0;i<4;i++){cx.strokeStyle=i%2?'#ffffffd0':'#8fe8d0d0';cx.lineWidth=3.4;cx.lineCap='round';cx.beginPath();cx.ellipse(p.x,p.y-6-i*11,24+i*5,5,0,T_*15+i*1.5,T_*15+i*1.5+2.6);cx.stroke()}
  if(p.act&&p.act.n==='upper'&&p.act.t<.45)at(G.fire,p.x+p.dir*7,p.y-60,{sx:1.5});
