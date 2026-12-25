@@ -1,6 +1,6 @@
 # PandaRoll (Bao: Beast Brawl)
 
-A cartoon platform brawler for the browser. Play as Bao the panda through six levels in three worlds, collect coins and stars, smash crates, and beat three bosses. Each level up lets you pick one of three skill cards.
+A cartoon platform brawler for the browser. Play as Bao the panda through six levels in three worlds, collect coins and stars, smash crates, and beat three bosses. Each level up lets you pick one of three skill cards. Bao starts every area at level 1 with a new skill pick; coins, stars and unlocked areas are kept.
 
 ## Play
 

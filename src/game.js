@@ -51,21 +51,22 @@ const G_={on:false,paused:true,stage:0,boss:null};
 let P_,run,foes=[],shots=[],parts=[],nums=[],orbs=[],props=[],pools=[],rings=[],bolts=[],bits=[],arena=null,cam=0,camY=0,shake=0,stop=0,T_=0,pend=0,endT=0,twin=null,ghosts=[],flashT=0,got=0,stars=0,spot=null;
 const inp={l:0,r:0,a:0,jb:0,ab:0};
 /* experience needed for the next level; raise either number for slower progress */
-const xpNeed=l=>Math.round(24+l*20),XP_RATE=.7;
+const xpNeed=l=>Math.round(16+l*8),XP_RATE=.7;
 const mul=()=>run.at*.5,m_=mul;
 function maxHP(){return Math.round(110+(run.lvl-1)*8+25*(run.sk.fur||0))}
 function power(){let d=10*(1+.07*(run.lvl-1))*1.1*(1+.15*(run.sk.fists||0));if(P_.buff>0)d*=1.35+.05*(run.sk.roar||1);if(!P_.gr)d*=1+.1*(run.sk.cloud||0);return d}
 const cdOf=k=>SK[k].cd*(1-.06*(run.sk[k]-1))*(1-.06*(run.sk.swift||0));
 
-/* powers, coins and stars carry over between levels and heroes */
+/* coins, stars and unlocked areas are kept; level, experience and skills start fresh in every area */
+const freshHero=()=>{run.lvl=1;run.xp=0;run.sk={};run.order=[]};
 function fresh(){return{char:sel,lvl:1,xp:0,sk:{},order:[],coins:0,open:1,st:{},at:0}}
 function save(){store.set('save',run)}
 let banT;function banner(h,t=1900){const b=$('ban');b.innerHTML=h;b.classList.add('on');clearTimeout(banT);banT=setTimeout(()=>b.classList.remove('on'),t)}
 const show=id=>['title','menu','lvl','map'].forEach(i=>$(i).hidden=i!==id);
-function play(i){run.at=i;run.char=sel;G_.on=true;G_.paused=false;show('');$('hud').hidden=$('deck').hidden=false;loadLevel(i);G_.stage=L_.w;dropFrames(['panda',...L_.foes.map(f=>f.k),BOSS[i]]);
+function play(i){freshHero();run.at=i;run.char=sel;G_.on=true;G_.paused=false;show('');$('hud').hidden=$('deck').hidden=false;loadLevel(i);G_.stage=L_.w;dropFrames(['panda',...L_.foes.map(f=>f.k),BOSS[i]]);
  foes=[];shots=[];parts=[];nums=[];orbs=[];props=[];pools=[];rings=[];bolts=[];bits=[];ghosts=[];twin=null;arena=null;G_.boss=null;endT=0;got=0;stars=0;pend=0;
  L_.foes.forEach(f=>spawn(f.k,f.x,f.y));spot={x:3*T,y:under(3*T,-300)};revive();layout();cam=P_.x-VW*.4;camY=wantY();buildRing();face();hud();
- banner(`${L_.d.n}<small>Level ${i+1}</small>`);save();if(!run.order.length)openCards('Choose a skill')}
+ banner(`${L_.d.n}<small>Area ${i+1}</small>`);save();if(!run.order.length)openCards('Choose a skill')}
 function revive(){const cd={};run.order.forEach(k=>cd[k]=0);P_={x:spot.x,y:spot.y,vx:0,vy:0,dir:1,hp:maxHP(),inv:1.5,act:null,combo:0,ct:0,jumps:0,cd,buff:0,at:0,dead:0,gr:1,co:0,safe:{...spot},sq:0};
  shots=[];if(G_.boss){foes=foes.filter(e=>e!==G_.boss);G_.boss=null;arena=null}foes.forEach(e=>{e.x=e.hx;e.y=e.hy;e.st='move';e.on=0;e.cool=1;e.hp=e.max;e.frz=e.stun=e.burn=0})}
 /* ===== effects ===== */
@@ -166,7 +167,7 @@ function player(dt){const p=P_,mv=(inp.r?1:0)-(inp.l?1:0),sw=run.sk.swift||0,sp=
  for(const c of L_.coins)if(!c.got&&Math.abs(c.x-p.x)<17&&Math.abs(c.y-p.y+20)<30&&!hidden_(c)){c.got=1;coin(c.x,c.y)}
  for(const s of L_.stars)if(!s.got&&Math.abs(s.x-p.x)<20&&Math.abs(s.y-p.y+20)<34){s.got=1;stars|=1<<s.i;sfx.star();ring(s.x,s.y,44,'#ffe05c');puff(s.x,s.y,20,['#ffe05c','#fff','#ffb02e'],130,60,.7,3);num(s.x,s.y-16,'Star!','#ffe05c',1);gain(4)}
  for(const f of L_.flags)if(!f.up&&Math.abs(f.x-p.x)<20&&Math.abs(f.y-p.y)<50){f.up=1;spot={x:f.x,y:f.y};sfx.pick();num(f.x,f.y-50,'Checkpoint','#a8f08c',1);puff(f.x+10,f.y-30,14,['#ff6f7f','#ffe05c','#fff'],90);p.hp=maxHP()}
- const g=L_.gong;if(g&&!endT&&!G_.boss&&(!L_.boss||L_.boss.won)&&Math.abs(g.x-p.x)<24&&Math.abs(g.y-p.y)<60){endT=1;g.hit=T_;sfx.gong();ring(g.x,g.y-24,70,'#ffd04a');puff(g.x,g.y-24,30,['#ffe05c','#ff9fc4','#9fe8ff','#fff'],160,120,.9,3);banner('Level clear!',2000)}}
+ const g=L_.gong;if(g&&!endT&&!G_.boss&&(!L_.boss||L_.boss.won)&&Math.abs(g.x-p.x)<24&&Math.abs(g.y-p.y)<60){endT=1;g.hit=T_;sfx.gong();ring(g.x,g.y-24,70,'#ffd04a');puff(g.x,g.y-24,30,['#ffe05c','#ff9fc4','#9fe8ff','#fff'],160,120,.9,3);banner('Area clear!',2000)}}
 const hidden_=c=>false;
 function coin(x,y){got++;run.coins++;sfx.coin();puff(x,y,4,['#fff6c8','#ffd84a'],40,0,.3);run.xp+=.05}
 function cur(p){const s=sheet(run.char).a,a=p.act,g=(n,i)=>s[n][Math.min(s[n].length-1,i)];
@@ -175,7 +176,7 @@ function cur(p){const s=sheet(run.char).a,a=p.act,g=(n,i)=>s[n][Math.min(s[n].le
   switch(a.n){case'roll':return s.roll[(a.t*30|0)%16];case'slash':return g('slash',a.t/.42*5|0);case'stomp':return a.land?s.land[0]:a.dn?s.slam[0]:s.tuck[0];case'upper':return g('upper',a.t<.07?0:a.t<.4?1:2);case'whirl':return s.spin[(a.t*22|0)%2];case'dash':return s.p1[1];case'spear':return g('throw',f*3|0);case'roar':return g('roar',f<.25?0:1+(a.t*14|0)%2);case'ice':return g('cast',f<.15?0:1+(a.t*14|0)%2);default:return g('cast',f*3|0)}}
  if(!p.gr&&p.co<=0)return p.vy<0?s.jump[0]:s.fall[0];if(Math.abs(p.vx)>22&&(inp.l||inp.r))return s.run[(p.at*20|0)%12];return s.idle[(p.at*13|0)%12]}
 /* ===== foes update ===== */
-function spawn(k,x,y){const d=FOE[k],m=mul(),e={k,d,x,y:d.fly?y-62:y,hx:x,hy:d.fly?y-62:y,by:y,on:0,gr:1,vx:0,vy:0,w:d.w,h:d.h,hp:d.hp*(d.boss?1.1:1.05)*(1+.24*m),dir:-1,st:'move',t:0,cool:R(.5,1.4),stun:0,frz:0,burn:0,ht:0,fl:0,an:R(0,9),dead:0,ph:R(0,6)};e.max=e.hp;e.dmg=d.d*(d.boss?.85:1.3)*(1+.12*m);foes.push(e);if(d.boss){G_.boss=e;$('boss').hidden=false;$('boss').firstElementChild.textContent=d.n;banner(d.n+'<small>Boss fight</small>');sfx.roar();quake(8)}return e}
+function spawn(k,x,y){const d=FOE[k],m=mul(),e={k,d,x,y:d.fly?y-62:y,hx:x,hy:d.fly?y-62:y,by:y,on:0,gr:1,vx:0,vy:0,w:d.w,h:d.h,hp:d.hp*(d.boss?.95:1.05)*(1+.17*m),dir:-1,st:'move',t:0,cool:R(.5,1.4),stun:0,frz:0,burn:0,ht:0,fl:0,an:R(0,9),dead:0,ph:R(0,6)};e.max=e.hp;e.dmg=d.d*(d.boss?.9:1.4)*(1+.14*m);foes.push(e);if(d.boss){G_.boss=e;$('boss').hidden=false;$('boss').firstElementChild.textContent=d.n;banner(d.n+'<small>Boss fight</small>');sfx.roar();quake(8)}return e}
 const WIND={swipe:.36,charge:.6,leap:.4,banana:.4,boulder:.55,lunge:.42,spit:.45,volley:.6,swoop:.4,slam:.55},ANW={swoop:'fly',spit:'roar',volley:'roar',banana:'throw',boulder:'throw'};
 function touchP(e,ex=0,o){if(e.did)return;const p=P_;if(Math.abs(p.x-e.x)<e.w/2+9+ex&&p.y>e.y-e.h-4&&p.y-42<e.y){if(hurt(e.dmg*(o||1),e.x))e.did=1}}
 const DO={
@@ -243,7 +244,7 @@ function update(dt){T_+=dt;
 const wantY=()=>Math.min(6,P_.y+VH*.36);
 function gain(v){sfx.orb();run.xp+=v;while(run.xp>=xpNeed(run.lvl)){run.xp-=xpNeed(run.lvl);const o=maxHP();run.lvl++;P_.hp+=maxHP()-o+maxHP()*.12;P_.hp=Math.min(P_.hp,maxHP());pend++;sfx.lvl();ring(P_.x,P_.y-24,60,'#ffe14a');puff(P_.x,P_.y-24,24,['#ffe14a','#fff','#ffa524'],130,0,.6)}}
 function finishLevel(){const i=run.at,o=run.st[i]||0;run.st[i]=o|stars;const first=run.open<=i+1;run.open=Math.max(run.open,Math.min(LEVELS.length,i+2));save();$('hud').hidden=$('deck').hidden=true;
- const last=i===LEVELS.length-1;menu(last?'You beat them all!':'Level clear!',`${got} coins found`,[last?['See the map',toMap]:['Next level',()=>play(i+1)],...(last?[]:[['Map',toMap]]),['Again',()=>play(i)]],stars)}
+ const last=i===LEVELS.length-1;menu(last?'You beat them all!':'Area clear!',`Reached level ${run.lvl}, ${got} coins found`,[last?['See the map',toMap]:['Next area',()=>play(i+1)],...(last?[]:[['Map',toMap]]),['Again',()=>play(i)]],stars)}
 /* ===== cards ===== */
 function options(){const act=run.order.length,first=!act;let pool=Object.keys(SK).filter(k=>{const l=run.sk[k]||0;if(l>=(k==='cloud'?3:MAXL))return false;if(first)return !SK[k].p;return SK[k].p||l||act<SLOTS});if(opts.length&&pool.length>5)pool=pool.filter(k=>!opts.includes(k));
  const out=[];while(out.length<3&&pool.length){let r=R(0,pool.reduce((s,k)=>s+wt(k),0)),k=pool[0];for(const q of pool)if((r-=wt(q))<=0){k=q;break}out.push(k);pool=pool.filter(q=>q!==k)}return out}
@@ -272,7 +273,7 @@ addEventListener('blur',()=>{inp.l=inp.r=inp.a=0;clearPad()});document.addEventL
 const starRow=(el,m)=>{el.innerHTML='';for(let i=0;i<3;i++){const c=clone_(G.star);if(m>>i&1)c.className='on';el.append(c)}};
 function menu(t,s,btn,st){G_.paused=true;$('mt').textContent=t;$('ms').textContent=s;$('mst').hidden=st===undefined;if(st!==undefined)starRow($('mst'),st);const m=$('mb');m.innerHTML='';btn.forEach((q,i)=>{const e=document.createElement('button');e.className='go'+(i?' alt':'');e.textContent=q[0];e.onclick=()=>{audio();q[1](e)};m.append(e)});show('menu')}
 const sndB=()=>[mute?'Sound: off':'Sound: on',e=>{mute=!mute;store.set('mute',mute);if(mg)mg.gain.value=mute?0:.5;e.textContent=mute?'Sound: off':'Sound: on'}];
-function pause(){if(!$('lvl').hidden||!$('menu').hidden)return;menu('Paused',matchMedia('(pointer:fine)').matches?'A and D move, Space jumps, J punches, 1 to 5 use skills.':'Jump again in the air to go higher.',[['Play',resume],sndB(),['Restart level',()=>play(run.at)],['Map',toMap]])}
+function pause(){if(!$('lvl').hidden||!$('menu').hidden)return;menu('Paused',matchMedia('(pointer:fine)').matches?'A and D move, Space jumps, J punches, 1 to 5 use skills.':'Jump again in the air to go higher.',[['Play',resume],sndB(),['Restart area',()=>play(run.at)],['Map',toMap]])}
 function resume(){if($('menu').hidden||!P_||P_.dead)return;$('menu').hidden=true;G_.paused=false;last=0}
 $('pz').onclick=pause;
 function over(){if(G_.boss)L_.boss.lost=(L_.boss.lost||0)+1;menu('Knocked out','You keep your skills. Back to your last flag.',[['Try again',()=>{show('');G_.paused=false;revive();last=0}],['Map',toMap]])}
@@ -283,5 +284,5 @@ function toTitle(){off();show('title');cam=0;layout()}
 const NC=['#7d9c3c','#a8684c','#3f8a8c'];
 function toMap(){off();save();show('map');layout();const n=$('nodes');n.innerHTML='';LEVELS.forEach((l,i)=>{const b=document.createElement('button');b.className='nd'+(i===run.open-1&&!run.st[i]?' nx':'');b.disabled=i>=run.open;b.innerHTML=`<b style="background:${NC[l.w]}">${i+1}</b><span>${l.n}</span><div class="st"></div>`;starRow(b.lastChild,run.st[i]||0);b.onclick=()=>{audio();play(i)};n.append(b)});$('mreset').textContent='Start over'}
 $('mback').onclick=toTitle;
-$('start').onclick=()=>{audio();run.char=sel;run.order.length?toMap():play(0)};
+$('start').onclick=()=>{audio();run.char=sel;run.open>1?toMap():play(0)};
 $('mreset').onclick=e=>{if(e.target.textContent==='Start over'){e.target.textContent='Tap again to erase';return}run=fresh();save();toMap()};

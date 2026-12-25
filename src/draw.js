@@ -150,7 +150,7 @@ function render(){cx.setTransform(Z,0,0,Z,0,0);cx.globalAlpha=1;if(!BG.s)return;
 /* ===== HUD ===== */
 let hk='',bk='';
 function hud(){const b=G_.boss,k=[run.lvl,run.coins,stars].join();$('xp').firstChild.style.width=cl(run.xp/xpNeed(run.lvl)*100,0,100)+'%';
- if(k!==hk){hk=k;$('lv').textContent=run.lvl;$('coins').firstElementChild.textContent=run.coins;const s=$('stars').children;for(let i=0;i<s.length;i++)s[i].className=stars>>i&1?'on':''}
+ if(k!==hk){hk=k;$('lv').textContent=run.lvl;$('coins').querySelector('span').textContent=run.coins;const s=$('stars').children;for(let i=0;i<s.length;i++)s[i].className=stars>>i&1?'on':''}
  const q=JSON.stringify(run.sk)+run.char;if(q!==bk){bk=q;const g=$('bag');g.innerHTML='';const ks=[...run.order,...Object.keys(run.sk).filter(k=>SK[k].p)];for(let i=0;i<Math.max(6,ks.length);i++){const e=document.createElement('i');if(!ks[i])e.innerHTML='<svg viewBox="0 0 24 24"><path d="M7 10V8a5 5 0 0 1 10 0v2" fill="none" stroke="#aebce8" stroke-width="2.6"/><rect x="5" y="10" width="14" height="10" rx="2" fill="#aebce8"/></svg>';if(ks[i]){e.className='f'+(SK[ks[i]].p?' p':'');e.append(clone_(icon(ks[i],run.char)))}g.append(e)}}
  $('boss').hidden=!b;if(b)$('boss').querySelector('i').style.width=cl(b.hp/b.max*100,0,100)+'%';
  for(const k in cdEls){const c=P_.cd[k]||0,e=cdEls[k];e[0].style.height=c>0?cl(c/cdOf(k),0,1)*100+'%':'0';e[1].classList.toggle('rd',c<=0)}}
